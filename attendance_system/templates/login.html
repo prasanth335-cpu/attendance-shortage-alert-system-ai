@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Attendance Shortage Alert System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card glass-panel">
+            <div class="login-logo">
+                <h1><i class="fa-solid fa-graduation-cap"></i> Attend<span>AI</span></h1>
+                <p style="color: var(--text-muted); font-size: 13px; margin-top: 5px;">Attendance Shortage Alert System Using AI</p>
+            </div>
+            
+            <div class="login-tabs">
+                <button type="button" class="login-tab-btn active" onclick="setRole('Admin', this)">Admin</button>
+                <button type="button" class="login-tab-btn" onclick="setRole('Faculty', this)">Faculty</button>
+                <button type="button" class="login-tab-btn" onclick="setRole('Student', this)">Student</button>
+            </div>
+            
+            <div id="login-error" style="color: var(--danger); background: var(--danger-bg); border: 1px solid rgba(255, 118, 117, 0.2); padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 20px; display: none;">
+                <i class="fa-solid fa-circle-exclamation" style="margin-right: 5px;"></i> <span id="error-message"></span>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <input type="hidden" id="login-role" value="Admin">
+                
+                <div class="form-group">
+                    <label id="username-label" for="username">Admin Username</label>
+                    <input type="text" id="username" class="form-control" placeholder="e.g. admin" required>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 25px;">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px;">
+                    Login <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                </button>
+            </form>
+            
+            <div style="margin-top: 25px; text-align: center; font-size: 12px; color: var(--text-muted);">
+                <p><i class="fa-solid fa-circle-info"></i> Demo credentials:</p>
+                <p style="margin-top: 5px;">Admin: <strong>admin</strong> / <strong>admin123</strong></p>
+                <p>Faculty: <strong>turing</strong> / <strong>password123</strong></p>
+                <p>Student: <strong>cs26001</strong> / <strong>password123</strong></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        function setRole(role, button) {
+            // Update active tab buttons
+            document.querySelectorAll('.login-tab-btn').forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            
+            // Set role input
+            document.getElementById('login-role').value = role;
+            
+            // Customize username label & placeholders based on role
+            const label = document.getElementById('username-label');
+            const input = document.getElementById('username');
+            
+            if (role === 'Admin') {
+                label.innerText = 'Admin Username';
+                input.placeholder = 'e.g. admin';
+            } else if (role === 'Faculty') {
+                label.innerText = 'Faculty Username';
+                input.placeholder = 'e.g. turing';
+            } else if (role === 'Student') {
+                label.innerText = 'Student Roll Number (Username)';
+                input.placeholder = 'e.g. CS26001';
+            }
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('login-role').value;
+            const errorDiv = document.getElementById('login-error');
+            const errorSpan = document.getElementById('error-message');
+            
+            errorDiv.style.display = 'none';
+
+            const payload = { username, password, role };
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    if (result.role === 'Admin') {
+                        window.location.href = '/admin';
+                    } else if (result.role === 'Faculty') {
+                        window.location.href = '/faculty';
+                    } else if (result.role === 'Student') {
+                        window.location.href = '/student';
+                    }
+                } else {
+                    errorSpan.innerText = result.message || 'Invalid username or password.';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (err) {
+                errorSpan.innerText = 'Something went wrong. Please check your connection.';
+                errorDiv.style.display = 'block';
+                console.error(err);
+            }
+        }
+    </script>
+</body>
+</html>

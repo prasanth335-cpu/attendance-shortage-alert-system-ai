@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - AttendAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fa-solid fa-graduation-cap" style="color: var(--accent); font-size: 24px;"></i>
+                <span>AttendAI</span>
+            </div>
+            <div class="sidebar-nav">
+                <a href="/student" class="nav-item active"><i class="fa-solid fa-house"></i> Overview</a>
+                <a href="#" class="nav-item" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </div>
+            <div class="sidebar-user">
+                <div class="user-profile">
+                    <div class="user-avatar" id="student-avatar">S</div>
+                    <div class="user-info">
+                        <h4 id="student-name-display">Student Portal</h4>
+                        <p id="student-roll-display">CS26001</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header-panel">
+                <div class="header-title">
+                    <h2>Student Attendance Portal</h2>
+                    <p>Track your attendance, AI risk analysis forecast, and alerts history</p>
+                </div>
+            </div>
+
+            <!-- AI Risk Banner -->
+            <div id="risk-alert-banner" class="risk-banner" style="display: none;">
+                <div class="risk-banner-icon"><i id="risk-icon-element" class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="risk-banner-content">
+                    <h3 id="risk-level-title">AI Forecast: Checking Risk Status...</h3>
+                    <p id="risk-explanation-text">Please wait while the AI engine evaluates your attendance trend.</p>
+                </div>
+            </div>
+
+            <!-- Overview Grid: Circular progress and key metrics -->
+            <div class="charts-grid" style="grid-template-columns: 1fr 2fr; margin-bottom: 25px;">
+                <!-- Circular Progress Card -->
+                <div class="chart-card glass-panel" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                    <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 20px; color: var(--text-muted);">Overall Attendance</h3>
+                    <div class="circular-progress-container">
+                        <div class="progress-circle" id="overall-progress-circle">
+                            <span class="progress-value" id="overall-pct-value">-%</span>
+                        </div>
+                    </div>
+                    <p style="margin-top: 15px; font-size: 13px; color: var(--text-muted);" id="attendance-summary-text">- of - classes attended</p>
+                </div>
+
+                <!-- Subject-wise Breakdown Card -->
+                <div class="data-card glass-panel" style="margin-bottom: 0;">
+                    <div class="data-header">
+                        <h3>Subject Breakdown</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Subject Code</th>
+                                    <th>Subject Name</th>
+                                    <th>Attended</th>
+                                    <th>Status Warning</th>
+                                </tr>
+                            </thead>
+                            <tbody id="subjects-stats-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerts log -->
+            <div class="data-card glass-panel">
+                <div class="data-header">
+                    <h3>Simulated Notification History (SMS / Email Logs)</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date Sent</th>
+                                <th>Medium</th>
+                                <th>Message</th>
+                                <th>Delivery Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-alerts-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStudentDashboard();
+        });
+
+        async function loadStudentDashboard() {
+            // 1. Fetch current session to get reference student ID
+            const sessionData = await fetchAPI('/api/auth/session');
+            if (!sessionData || !sessionData.logged_in || sessionData.role !== 'Student') {
+                window.location.href = '/';
+                return;
+            }
+            
+            const studentId = sessionData.reference_id;
+            
+            // Populate sidebar user details
+            document.getElementById('student-avatar').innerText = sessionData.username[0].toUpperCase();
+            document.getElementById('student-roll-display').innerText = sessionData.username.toUpperCase();
+            
+            // 2. Fetch student statistics
+            const stats = await fetchAPI(`/api/attendance/student-stats/${studentId}`);
+            if (!stats) return;
+
+            // Update Name
+            document.getElementById('student-name-display').innerText = stats.student.name;
+
+            // Update Circular Progress Chart
+            const pct = stats.overall_percentage;
+            document.getElementById('overall-pct-value').innerText = `${pct}%`;
+            
+            const circle = document.getElementById('overall-progress-circle');
+            // conic-gradient background color based on target percentage
+            const color = pct < 75 ? 'var(--danger)' : 'var(--success)';
+            const degrees = (pct / 100) * 360;
+            circle.style.background = `conic-gradient(${color} ${degrees}deg, var(--bg-primary) 0deg)`;
+
+            document.getElementById('attendance-summary-text').innerText = `${stats.total_attended} of ${stats.total_classes} class sessions logged`;
+
+            // Update AI Risk banner
+            const banner = document.getElementById('risk-alert-banner');
+            const icon = document.getElementById('risk-icon-element');
+            const title = document.getElementById('risk-level-title');
+            const expl = document.getElementById('risk-explanation-text');
+            
+            const risk = stats.student.risk_level;
+            
+            // Reset banner classes
+            banner.className = `risk-banner risk-banner-${risk.replace(' ', '')}`;
+            title.innerText = `AI Predictive Forecast: ${risk}`;
+            expl.innerText = stats.student.risk_explanation || 'No immediate shortage risk predicted.';
+            
+            // Update icon
+            if (risk === 'High Risk') {
+                icon.className = "fa-solid fa-triangle-exclamation";
+            } else if (risk === 'Medium Risk') {
+                icon.className = "fa-solid fa-circle-exclamation";
+            } else {
+                icon.className = "fa-solid fa-circle-check";
+            }
+            
+            banner.style.display = 'flex';
+
+            // Populate subjects table
+            const tbody = document.getElementById('subjects-stats-body');
+            tbody.innerHTML = '';
+            
+            stats.subject_breakdown.forEach(sub => {
+                const isShortage = sub.percentage < 75;
+                const statusBadge = isShortage 
+                    ? `<span class="badge badge-high"><i class="fa-solid fa-circle-exclamation"></i> Warning: ${sub.percentage}%</span>`
+                    : `<span class="badge badge-low"><i class="fa-solid fa-circle-check"></i> Safe: ${sub.percentage}%</span>`;
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${sub.subject_code}</strong></td>
+                    <td>${sub.subject_name}</td>
+                    <td>${sub.attended} / ${sub.total} classes</td>
+                    <td>${statusBadge}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // 3. Fetch simulated alert logs
+            const alerts = await fetchAPI('/api/alerts');
+            if (!alerts) return;
+
+            const alertsBody = document.getElementById('student-alerts-body');
+            alertsBody.innerHTML = '';
+
+            if (alerts.length === 0) {
+                alertsBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No warning notifications sent.</td></tr>`;
+                return;
+            }
+
+            alerts.forEach(al => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${al.date_sent}</td>
+                    <td><strong><i class="fa-solid ${al.type === 'SMS' ? 'fa-mobile-screen' : 'fa-envelope'}"></i> ${al.type}</strong></td>
+                    <td>${al.message}</td>
+                    <td><span class="badge badge-low"><i class="fa-solid fa-check"></i> ${al.status}</span></td>
+                `;
+                alertsBody.appendChild(tr);
+            });
+        }
+    </script>
+</body>
+</html>

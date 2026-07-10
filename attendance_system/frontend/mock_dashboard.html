@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendAI - Standalone Frontend Mockup</title>
+    <!-- We reuse the static styles by linking to them, but also provide a fallback CDN link if needed -->
+    <link rel="stylesheet" href="../static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Standalone showcase styles */
+        .showcase-header {
+            background: #6c5ce7;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+        }
+        .showcase-title h1 {
+            font-size: 20px;
+            font-weight: 800;
+            color: white;
+            margin: 0;
+        }
+        .showcase-tabs {
+            display: flex;
+            gap: 10px;
+        }
+        .showcase-tab-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .showcase-tab-btn:hover {
+            background: rgba(255,255,255,0.25);
+        }
+        .showcase-tab-btn.active {
+            background: white;
+            color: #6c5ce7;
+        }
+        .mock-view {
+            display: none;
+        }
+        .mock-view.active {
+            display: block;
+        }
+        .sidebar {
+            top: 56px; /* Offset for showcase header */
+            height: calc(100vh - 56px);
+        }
+        .main-content {
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Showcase Bar (for selecting views in this static mockup) -->
+    <div class="showcase-header">
+        <div class="showcase-title">
+            <h1><i class="fa-solid fa-wand-magic-sparkles"></i> AttendAI Mockup Portal</h1>
+        </div>
+        <div class="showcase-tabs">
+            <button class="showcase-tab-btn active" onclick="switchMockView('admin-view', this)">Admin View</button>
+            <button class="showcase-tab-btn" onclick="switchMockView('faculty-view', this)">Faculty View</button>
+            <button class="showcase-tab-btn" onclick="switchMockView('student-view', this)">Student View</button>
+        </div>
+    </div>
+
+    <!-- ================= ADMIN VIEW MOCKUP ================= -->
+    <div id="admin-view" class="mock-view active">
+        <div class="dashboard-layout">
+            <div class="sidebar">
+                <div class="sidebar-logo">
+                    <i class="fa-solid fa-graduation-cap" style="color: var(--accent); font-size: 24px;"></i>
+                    <span>AttendAI</span>
+                </div>
+                <div class="sidebar-nav">
+                    <a href="#" class="nav-item active"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                    <a href="#" class="nav-item"><i class="fa-solid fa-user-graduate"></i> Students</a>
+                    <a href="#" class="nav-item"><i class="fa-solid fa-file-invoice"></i> Reports</a>
+                    <a href="#" class="nav-item"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+                <div class="sidebar-user">
+                    <div class="user-profile">
+                        <div class="user-avatar">A</div>
+                        <div class="user-info">
+                            <h4>Administrator</h4>
+                            <p>admin@university.edu</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="main-content">
+                <div class="header-panel">
+                    <div class="header-title">
+                        <h2>Admin Dashboard (Mockup)</h2>
+                        <p>Overview of academic attendance thresholds & AI risk analysis</p>
+                    </div>
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn btn-secondary" onclick="alert('Running ML prediction model...')"><i class="fa-solid fa-robot"></i> Run AI Predictions</button>
+                        <button class="btn btn-primary" onclick="alert('Open Add Student Form')"><i class="fa-solid fa-plus"></i> Add Student</button>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card glass-panel">
+                        <div class="stat-header">
+                            <span>Total Students</span>
+                            <i class="fa-solid fa-users stat-icon"></i>
+                        </div>
+                        <div class="stat-value">40</div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-header">
+                            <span>Faculty Instructors</span>
+                            <i class="fa-solid fa-chalkboard-user stat-icon"></i>
+                        </div>
+                        <div class="stat-value">4</div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-header">
+                            <span>Overall Attendance</span>
+                            <i class="fa-solid fa-calendar-check stat-icon"></i>
+                        </div>
+                        <div class="stat-value">81.4%</div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-header">
+                            <span>Students at High Risk</span>
+                            <i class="fa-solid fa-triangle-exclamation stat-icon" style="color: var(--danger);"></i>
+                        </div>
+                        <div class="stat-value" style="color: var(--danger);">10</div>
+                    </div>
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-card glass-panel">
+                        <div class="chart-header">
+                            <h3>Overall Performance / Risk Breakdown</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="mockRiskChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card glass-panel">
+                        <div class="chart-header">
+                            <h3>Export Reports</h3>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 15px; height: 100%; justify-content: center; padding: 20px 0;">
+                            <button class="btn btn-secondary" onclick="alert('Exporting PDF...')"><i class="fa-solid fa-file-pdf" style="color: #e74c3c;"></i> Download PDF Report</button>
+                            <button class="btn btn-secondary" onclick="alert('Exporting Excel...')"><i class="fa-solid fa-file-excel" style="color: #27ae60;"></i> Download Excel Spreadsheet</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="data-card glass-panel">
+                    <div class="data-header">
+                        <h3>Student Directory</h3>
+                        <div class="filters-wrapper">
+                            <input type="text" class="form-control" placeholder="Search students...">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Roll Number</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Attendance %</th>
+                                    <th>AI Risk Level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>CS26001</strong></td>
+                                    <td>Aarav Mehta</td>
+                                    <td>aarav.mehta@student.edu</td>
+                                    <td>92.4%</td>
+                                    <td><span class="badge badge-low">Low Risk</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>CS26021</strong></td>
+                                    <td>Abhishek Mishra</td>
+                                    <td>abhishek.mishra@student.edu</td>
+                                    <td>76.2%</td>
+                                    <td><span class="badge badge-medium">Medium Risk</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>CS26031</strong></td>
+                                    <td>Karan Johar</td>
+                                    <td>karan.johar@student.edu</td>
+                                    <td>62.1%</td>
+                                    <td><span class="badge badge-high">High Risk</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= FACULTY VIEW MOCKUP ================= -->
+    <div id="faculty-view" class="mock-view">
+        <div class="dashboard-layout">
+            <div class="sidebar">
+                <div class="sidebar-logo">
+                    <i class="fa-solid fa-graduation-cap" style="color: var(--accent); font-size: 24px;"></i>
+                    <span>AttendAI</span>
+                </div>
+                <div class="sidebar-nav">
+                    <a href="#" class="nav-item active"><i class="fa-solid fa-calendar-check"></i> Mark Attendance</a>
+                    <a href="#" class="nav-item"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+                <div class="sidebar-user">
+                    <div class="user-profile">
+                        <div class="user-avatar">T</div>
+                        <div class="user-info">
+                            <h4>Dr. Alan Turing</h4>
+                            <p>alan.turing@university.edu</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="main-content">
+                <div class="header-panel">
+                    <div class="header-title">
+                        <h2>Mark Class Attendance (Mockup)</h2>
+                        <p>Log student presence & trigger AI risk warnings instantly</p>
+                    </div>
+                </div>
+                <div class="data-card glass-panel" style="margin-bottom: 25px;">
+                    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                        <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+                            <label>Course Subject</label>
+                            <select class="form-control">
+                                <option>Artificial Intelligence (CS401)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+                            <label>Session Date</label>
+                            <input type="date" class="form-control" value="2026-07-10">
+                        </div>
+                    </div>
+                </div>
+                <div class="data-card glass-panel">
+                    <div class="data-header">
+                        <h3>Student Sheet</h3>
+                        <button class="btn btn-primary" onclick="alert('Saved Mock Attendance!')">Save Attendance Sheet</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Roll Number</th>
+                                    <th>Student Name</th>
+                                    <th>Predictive Risk Status</th>
+                                    <th style="text-align: center; width: 150px;">Attendance Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>CS26001</strong></td>
+                                    <td>Aarav Mehta</td>
+                                    <td><span class="badge badge-low">Low Risk</span></td>
+                                    <td style="text-align: center;">
+                                        <span class="switch-label">Present</span>
+                                        <label class="switch">
+                                            <input type="checkbox" checked>
+                                            <span class="slider"></span>
+                                        </label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>CS26021</strong></td>
+                                    <td>Abhishek Mishra</td>
+                                    <td><span class="badge badge-medium">Medium Risk</span></td>
+                                    <td style="text-align: center;">
+                                        <span class="switch-label">Present</span>
+                                        <label class="switch">
+                                            <input type="checkbox" checked>
+                                            <span class="slider"></span>
+                                        </label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>CS26031</strong></td>
+                                    <td>Karan Johar</td>
+                                    <td><span class="badge badge-high">High Risk</span></td>
+                                    <td style="text-align: center;">
+                                        <span class="switch-label">Absent</span>
+                                        <label class="switch">
+                                            <input type="checkbox">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= STUDENT VIEW MOCKUP ================= -->
+    <div id="student-view" class="mock-view">
+        <div class="dashboard-layout">
+            <div class="sidebar">
+                <div class="sidebar-logo">
+                    <i class="fa-solid fa-graduation-cap" style="color: var(--accent); font-size: 24px;"></i>
+                    <span>AttendAI</span>
+                </div>
+                <div class="sidebar-nav">
+                    <a href="#" class="nav-item active"><i class="fa-solid fa-house"></i> Overview</a>
+                    <a href="#" class="nav-item"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+                <div class="sidebar-user">
+                    <div class="user-profile">
+                        <div class="user-avatar">K</div>
+                        <div class="user-info">
+                            <h4>Karan Johar</h4>
+                            <p>CS26031</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="main-content">
+                <div class="header-panel">
+                    <div class="header-title">
+                        <h2>Student Attendance Portal (Mockup)</h2>
+                        <p>Track your attendance, AI risk analysis forecast, and alerts history</p>
+                    </div>
+                </div>
+                <!-- AI Warning Banner -->
+                <div class="risk-banner risk-banner-High" style="display: flex;">
+                    <div class="risk-banner-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="risk-banner-content">
+                        <h3>AI Predictive Forecast: High Risk</h3>
+                        <p>In Artificial Intelligence: Current attendance is already below the threshold (62.1%). Recent attendance trend shows a steep drop (only 33.3% in the last 6 classes). Student has been consecutively absent for the last 3 classes.</p>
+                    </div>
+                </div>
+                <div class="charts-grid" style="grid-template-columns: 1fr 2fr; margin-bottom: 25px;">
+                    <div class="chart-card glass-panel" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                        <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 20px; color: var(--text-muted);">Overall Attendance</h3>
+                        <div class="circular-progress-container">
+                            <div class="progress-circle" style="background: conic-gradient(var(--danger) 223.5deg, var(--bg-primary) 0deg);">
+                                <span class="progress-value">62.1%</span>
+                            </div>
+                        </div>
+                        <p style="margin-top: 15px; font-size: 13px; color: var(--text-muted);">26 of 42 classes attended</p>
+                    </div>
+                    <div class="data-card glass-panel" style="margin-bottom: 0;">
+                        <div class="data-header">
+                            <h3>Subject Breakdown</h3>
+                        </div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Subject Code</th>
+                                        <th>Subject Name</th>
+                                        <th>Attended</th>
+                                        <th>Status Warning</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>MATH301</strong></td>
+                                        <td>Discrete Mathematics</td>
+                                        <td>7 of 10 classes</td>
+                                        <td><span class="badge badge-high"><i class="fa-solid fa-circle-exclamation"></i> Warning: 70.0%</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>CS401</strong></td>
+                                        <td>Artificial Intelligence</td>
+                                        <td>6 of 11 classes</td>
+                                        <td><span class="badge badge-high"><i class="fa-solid fa-circle-exclamation"></i> Warning: 54.5%</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>CS202</strong></td>
+                                        <td>Web Development</td>
+                                        <td>13 of 15 classes</td>
+                                        <td><span class="badge badge-low"><i class="fa-solid fa-circle-check"></i> Safe: 86.7%</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchMockView(viewId, button) {
+            document.querySelectorAll('.mock-view').forEach(view => view.classList.remove('active'));
+            document.querySelectorAll('.showcase-tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(viewId).classList.add('active');
+            button.classList.add('active');
+
+            if (viewId === 'admin-view') {
+                renderMockRiskChart();
+            }
+        }
+
+        let mockChartInstance = null;
+        function renderMockRiskChart() {
+            const ctx = document.getElementById('mockRiskChart').getContext('2d');
+            if (mockChartInstance) mockChartInstance.destroy();
+            
+            mockChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['High Risk (<75% Forecast)', 'Medium Risk (Borderline)', 'Low Risk (Safe)'],
+                    datasets: [{
+                        label: 'Students Count',
+                        data: [10, 10, 20],
+                        backgroundColor: [
+                            'rgba(255, 118, 117, 0.6)',
+                            'rgba(241, 196, 15, 0.6)',
+                            'rgba(0, 184, 148, 0.6)'
+                        ],
+                        borderColor: [
+                            '#ff7675',
+                            '#f1c40f',
+                            '#00b894'
+                        ],
+                        borderWidth: 1.5,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Initialize the first chart
+        window.addEventListener('DOMContentLoaded', () => {
+            renderMockRiskChart();
+        });
+    </script>
+</body>
+</html>

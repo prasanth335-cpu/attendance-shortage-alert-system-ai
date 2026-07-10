@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Portal - AttendAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fa-solid fa-graduation-cap" style="color: var(--accent); font-size: 24px;"></i>
+                <span>AttendAI</span>
+            </div>
+            <div class="sidebar-nav">
+                <a href="/faculty" class="nav-item active"><i class="fa-solid fa-calendar-check"></i> Mark Attendance</a>
+                <a href="#" class="nav-item" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </div>
+            <div class="sidebar-user">
+                <div class="user-profile">
+                    <div class="user-avatar" id="faculty-avatar">F</div>
+                    <div class="user-info">
+                        <h4 id="faculty-name-display">Faculty Instructor</h4>
+                        <p id="faculty-email-display">faculty@university.edu</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header-panel">
+                <div class="header-title">
+                    <h2>Mark Class Attendance</h2>
+                    <p>Log student presence & trigger AI risk warnings instantly</p>
+                </div>
+            </div>
+
+            <!-- Subject & Date Selection Panel -->
+            <div class="data-card glass-panel" style="margin-bottom: 25px;">
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+                        <label for="subject-select">Select Course Subject</label>
+                        <select id="subject-select" class="form-control" onchange="loadClasslist()">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+                        <label for="date-select">Class Session Date</label>
+                        <input type="date" id="date-select" class="form-control" onchange="loadClasslist()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Class Attendance List -->
+            <div class="data-card glass-panel" id="classlist-card">
+                <div class="data-header">
+                    <h3>Student List</h3>
+                    <button class="btn btn-primary" onclick="submitAttendance()"><i class="fa-solid fa-save"></i> Save Attendance Sheet</button>
+                </div>
+                
+                <div id="classlist-error" style="color: var(--danger); text-align: center; padding: 20px; display: none;">
+                    <i class="fa-solid fa-circle-exclamation"></i> Error loading student list.
+                </div>
+                
+                <div id="classlist-loading" style="text-align: center; padding: 20px; color: var(--text-muted);">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Select subject and date to load student sheet...
+                </div>
+
+                <div class="table-responsive" id="classlist-table-wrapper" style="display: none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Roll Number</th>
+                                <th>Student Name</th>
+                                <th>Predictive Risk Status</th>
+                                <th style="text-align: center; width: 150px;">Attendance Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="classlist-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="data-header" style="margin-top: 20px; justify-content: flex-end;">
+                    <button class="btn btn-primary" onclick="submitAttendance()"><i class="fa-solid fa-save"></i> Save Attendance Sheet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set current date by default
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date-select').value = today;
+            
+            loadSessionInfo();
+            loadFacultySubjects();
+        });
+
+        async function loadSessionInfo() {
+            const sessionData = await fetchAPI('/api/auth/session');
+            if (sessionData && sessionData.logged_in) {
+                document.getElementById('faculty-avatar').innerText = sessionData.username[0].toUpperCase();
+                document.getElementById('faculty-name-display').innerText = sessionData.username.toUpperCase();
+                document.getElementById('faculty-email-display').innerText = `${sessionData.username}@university.edu`;
+            }
+        }
+
+        async function loadFacultySubjects() {
+            const subjects = await fetchAPI('/api/subjects');
+            if (!subjects) return;
+            
+            const select = document.getElementById('subject-select');
+            select.innerHTML = '<option value="">-- Choose Subject --</option>';
+            
+            subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub.id;
+                opt.innerText = `${sub.name} (${sub.code})`;
+                select.appendChild(opt);
+            });
+            
+            if (subjects.length > 0) {
+                select.value = subjects[0].id;
+                loadClasslist();
+            }
+        }
+
+        async function loadClasslist() {
+            const subjectId = document.getElementById('subject-select').value;
+            const date = document.getElementById('date-select').value;
+            
+            const wrapper = document.getElementById('classlist-table-wrapper');
+            const loading = document.getElementById('classlist-loading');
+            const errorDiv = document.getElementById('classlist-error');
+            
+            if (!subjectId || !date) {
+                wrapper.style.display = 'none';
+                loading.style.display = 'block';
+                loading.innerText = "Select subject and date to load student sheet...";
+                return;
+            }
+            
+            loading.style.display = 'block';
+            loading.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Fetching class attendance sheet...';
+            wrapper.style.display = 'none';
+            errorDiv.style.display = 'none';
+            
+            try {
+                // 1. Fetch all students in directory
+                const students = await fetchAPI('/api/students');
+                
+                // 2. Fetch already marked attendance for this subject and date (if any)
+                const attendance = await fetchAPI(`/api/attendance?subject_id=${subjectId}&date=${date}`);
+                
+                if (!students || !attendance) {
+                    throw new Error("API call failed");
+                }
+                
+                // Map existing attendance status
+                const attMap = {};
+                attendance.forEach(att => {
+                    attMap[att.roll_number] = att.status;
+                });
+                
+                const tbody = document.getElementById('classlist-table-body');
+                tbody.innerHTML = '';
+                
+                students.forEach(s => {
+                    // Default to Present if not previously logged
+                    const status = attMap[s.roll_number] || "Present";
+                    const isChecked = status === "Present" ? "checked" : "";
+                    
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${s.roll_number}</strong></td>
+                        <td>${s.name}</td>
+                        <td>${renderRiskBadge(s.risk_level)}</td>
+                        <td style="text-align: center;">
+                            <span class="switch-label" id="label-student-${s.id}">${status}</span>
+                            <label class="switch">
+                                <input type="checkbox" id="student-${s.id}" data-student-id="${s.id}" ${isChecked} onchange="toggleStatusLabel(${s.id}, this)">
+                                <span class="slider"></span>
+                            </label>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                
+                loading.style.display = 'none';
+                wrapper.style.display = 'block';
+            } catch (err) {
+                loading.style.display = 'none';
+                errorDiv.style.display = 'block';
+                console.error(err);
+            }
+        }
+
+        function toggleStatusLabel(id, checkbox) {
+            const label = document.getElementById(`label-student-${id}`);
+            label.innerText = checkbox.checked ? "Present" : "Absent";
+        }
+
+        async function submitAttendance() {
+            const subjectId = document.getElementById('subject-select').value;
+            const date = document.getElementById('date-select').value;
+            
+            if (!subjectId || !date) {
+                alert("Please select a subject and a valid date.");
+                return;
+            }
+            
+            const records = [];
+            const checkboxes = document.querySelectorAll('input[type="checkbox"][data-student-id]');
+            
+            checkboxes.forEach(cb => {
+                const s_id = cb.getAttribute('data-student-id');
+                const status = cb.checked ? "Present" : "Absent";
+                records.push({ student_id: parseInt(s_id), status: status });
+            });
+            
+            const payload = {
+                subject_id: parseInt(subjectId),
+                date: date,
+                records: records
+            };
+            
+            const res = await fetchAPI('/api/attendance/mark', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+            
+            if (res && res.success) {
+                alert("Attendance saved successfully! AI predictions and risks have been updated.");
+                loadClasslist();
+            } else {
+                alert(res ? res.message : "Error saving attendance records.");
+            }
+        }
+    </script>
+</body>
+</html>
